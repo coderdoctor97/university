@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- skill:chrome -->
+<style>
+/* Credit line — bottom-right */
+.design-ui-credit {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  font: 11px/1 system-ui, sans-serif;
+  color: rgba(128,128,128,0.5);
+  pointer-events: none;
+  z-index: 2147483647;
+  transition: opacity 0.4s ease;
+  user-select: none;
+  letter-spacing: 0.02em;
+}
+
+/* Hide chrome on touch devices */
+@media (hover: none) {
+  .design-ui-credit { display: none; }
+}
+
+/* Print fixes */
+@media print {
+  * {
+    transition: none !important;
+    animation: none !important;
+    box-shadow: none !important;
+  }
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .design-ui-credit { display: none !important; }
+}
+
+</style>
+<script>
+(function () {
+    // Design-ui pages are single compositions, so the whole body is editable.
+    function markEditable() {
+        document.body.classList.add('artifact-editable');
+    }
+
+    // Credit badge with idle-fade. Hover devices only.
+    function initChromeUI() {
+        if (!matchMedia('(hover: hover)').matches) return;
+
+        var credit = document.createElement('div');
+        credit.className = 'design-ui-credit';
+        credit.setAttribute('aria-hidden', 'true');
+        credit.innerHTML = '\u{1F49C} by ClickUp Brain';
+        document.body.appendChild(credit);
+
+        var timer = null;
+        var fade = function (out) { credit.style.opacity = out ? '0' : ''; };
+        fade(true);
+        var show = function () {
+            fade(false);
+            clearTimeout(timer);
+            timer = setTimeout(function () { fade(true); }, 3000);
+        };
+        document.addEventListener('mousemove', show);
+        show();
+    }
+
+    function init() {
+        markEditable();
+        initChromeUI();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+
+</script>
+<!-- /skill:chrome -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ClinicalDeck — MBBS Study System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  :root{
+    --paper: oklch(98.5% 0.006 80);
+    --paper-raise: oklch(96.8% 0.009 78);
+    --paper-sink: oklch(94.5% 0.011 78);
+    --ink: oklch(26% 0.021 55);
+    --ink-2: oklch(44% 0.02 58);
+    --ink-3: oklch(60% 0.016 60);
+    --line: oklch(89.5% 0.012 70);
+    --line-strong: oklch(82% 0.016 68);
+    --accent: oklch(56% 0.132 52);
+    --accent-deep: oklch(45% 0.12 48);
+    --accent-wash: oklch(94% 0.028 60);
+    --good: oklch(56% 0.13 150);
+    --good-wash: oklch(94% 0.04 150);
+    --warn: oklch(66% 0.13 72);
+    --warn-wash: oklch(94% 0.06 78);
+    --bad: oklch(55% 0.16 25);
+    --bad-wash: oklch(94% 0.045 25);
+    --radius: 11px;
+    --radius-sm: 7px;
+    --ease: cubic-bezier(0.22,1,0.36,1);
+    --ease-out: cubic-bezier(0.16,1,0.3,1);
+    --sb: 264px;
+    --shadow-sm: 0 1px 2px oklch(30% 0.02 60 / 0.06), 0 1px 1px oklch(30% 0.02 60 / 0.04);
+    --shadow-md: 0 6px 18px oklch(30% 0.02 60 / 0.09), 0 2px 5px oklch(30% 0.02 60 / 0.06);
+    --shadow-lg: 0 18px 44px oklch(30% 0.02 60 / 0.14), 0 6px 14px oklch(30% 0.02 60 / 0.08);
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size:16px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  #root{ height:100%; }
+  h1,h2,h3,h4{ font-family:"Fraunces", Georgia, serif; margin:0; text-wrap:balance; letter-spacing:-0.01em; }
+  button{ font-family:inherit; cursor:pointer; }
+  input,textarea,select{ font-family:inherit; font-size:1rem; color:var(--ink); }
+  ::selection{ background:var(--accent-wash); }
+  .tnum{ font-variant-numeric:tabular-nums; }
+
+  /* ---------- Shell ---------- */
+  .app{ display:grid; grid-template-columns:var(--sb) 1fr; height:100%; }
+  .sidebar{
+    background:var(--paper-raise);
+    border-right:1px solid var(--line);
+    display:flex; flex-direction:column;
+    height:100%; overflow:hidden;
+  }
+  .brand{ padding:22px 20px 16px; border-bottom:1px solid var(--line); }
+  .brand h1{ font-size:1.32rem; font-weight:600; display:flex; align-items:baseline; gap:7px; }
+  .brand .dot{ width:9px; height:9px; border-radius:3px; background:var(--accent); display:inline-block; transform:translateY(-2px); }
+  .brand p{ margin:3px 0 0; font-size:0.74rem; color:var(--ink-3); letter-spacing:0.04em; text-transform:uppercase; }
+
+  .sb-scroll{ overflow-y:auto; flex:1; padding:14px 12px 8px; }
+  .sb-label{ font-size:0.68rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--ink-3); font-weight:600; padding:6px 10px; }
+  .subj-btn{
+    width:100%; text-align:left; border:none; background:transparent;
+    display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:var(--radius-sm);
+    color:var(--ink-2); font-size:0.9rem; font-weight:500; transition:background .15s var(--ease), color .15s var(--ease);
+    margin-bottom:1px;
+  }
+  .subj-btn:hover{ background:var(--paper-sink); color:var(--ink); }
+  .subj-btn.active{ background:var(--paper); color:var(--ink); font-weight:600; box-shadow:var(--shadow-sm); }
+  .subj-tag{ width:10px; height:10px; border-radius:50%; flex:none; box-shadow:0 0 0 3px color-mix(in oklch, currentColor 0%, transparent); }
+  .subj-btn .cnt{ margin-left:auto; font-size:0.72rem; color:var(--ink-3); font-variant-numeric:tabular-nums; }
+
+  .sb-foot{ border-top:1px solid var(--line); padding:12px; }
+  .review-cta{
+    width:100%; border:1px solid var(--line-strong); background:var(--paper);
+    border-radius:var(--radius-sm); padding:11px 13px; display:flex; align-items:center; gap:11px;
+    color:var(--ink); font-weight:600; font-size:0.9rem; transition:.16s var(--ease); box-shadow:var(--shadow-sm);
+  }
+  .review-cta:hover{ border-color:var(--accent); background:var(--accent-wash); }
+  .review-cta.hot{ border-color:var(--accent); background:var(--accent); color:var(--paper); }
+  .review-cta .rq-ico{ font-size:1.05rem; }
+  .review-cta .badge{
+    margin-left:auto; background:var(--bad); color:#fff; font-size:0.72rem; font-weight:700;
+    min-width:22px; height:22px; padding:0 6px; border-radius:11px; display:grid; place-items:center; font-variant-numeric:tabular-nums;
+  }
+  .review-cta.hot .badge{ background:oklch(100% 0 0 / 0.24); }
+
+  /* ---------- Main ---------- */
+  .main{ height:100%; overflow-y:auto; display:flex; flex-direction:column; }
+  .topbar{
+    position:sticky; top:0; z-index:5; background:color-mix(in oklch, var(--paper) 88%, transparent);
+    backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+    padding:0 clamp(18px,4vw,40px);
+  }
+  .topbar-inner{ display:flex; align-items:center; gap:18px; min-height:60px; }
+  .subj-title{ display:flex; align-items:center; gap:11px; }
+  .subj-title .tg{ width:13px; height:13px; border-radius:4px; }
+  .subj-title h2{ font-size:1.22rem; font-weight:600; }
+  .modtabs{ display:flex; gap:2px; margin-left:auto; }
+  .modtab{
+    border:none; background:transparent; color:var(--ink-3); font-weight:500; font-size:0.88rem;
+    padding:8px 13px; border-radius:var(--radius-sm); transition:.14s var(--ease); position:relative;
+  }
+  .modtab:hover{ color:var(--ink); background:var(--paper-sink); }
+  .modtab.active{ color:var(--ink); font-weight:600; }
+  .modtab.active::after{ content:""; position:absolute; left:13px; right:13px; bottom:-1px; height:2px; background:var(--accent); border-radius:2px; }
+
+  .content{ padding:clamp(22px,4vw,44px) clamp(18px,4vw,40px) 80px; flex:1; max-width:1180px; width:100%; }
+
+  .page-head{ margin-bottom:26px; }
+  .page-head h3{ font-size:clamp(1.5rem,3vw,2rem); font-weight:600; }
+  .page-head p{ margin:6px 0 0; color:var(--ink-2); max-width:64ch; }
+
+  /* ---------- Generic bits ---------- */
+  .btn{
+    border:1px solid var(--line-strong); background:var(--paper); color:var(--ink);
+    padding:9px 15px; border-radius:var(--radius-sm); font-weight:600; font-size:0.88rem;
+    transition:.15s var(--ease); display:inline-flex; align-items:center; gap:7px;
+  }
+  .btn:hover{ border-color:var(--ink-3); }
+  .btn.pri{ background:var(--accent); border-color:var(--accent); color:var(--paper); }
+  .btn.pri:hover{ background:var(--accent-deep); border-color:var(--accent-deep); }
+  .btn.ghost{ border-color:transparent; background:transparent; color:var(--ink-2); padding:7px 10px; }
+  .btn.ghost:hover{ background:var(--paper-sink); color:var(--ink); }
+  .btn.sm{ padding:6px 11px; font-size:0.82rem; }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+
+  label.fld{ display:block; margin-bottom:14px; }
+  label.fld > span{ display:block; font-size:0.78rem; font-weight:600; color:var(--ink-2); margin-bottom:5px; letter-spacing:0.01em; }
+  .inp, textarea.inp, select.inp{
+    width:100%; border:1px solid var(--line-strong); background:var(--paper); border-radius:var(--radius-sm);
+    padding:10px 12px; transition:border-color .14s var(--ease), box-shadow .14s var(--ease); color:var(--ink);
+  }
+  textarea.inp{ resize:vertical; min-height:78px; line-height:1.55; }
+  .inp:focus, textarea.inp:focus, select.inp:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-wash); }
+
+  .empty{
+    border:1.5px dashed var(--line-strong); border-radius:var(--radius); padding:38px 30px; text-align:center;
+    color:var(--ink-2); background:var(--paper-raise);
+  }
+  .empty .em-ico{ font-size:1.8rem; opacity:.8; }
+  .empty h4{ font-family:"Fraunces",serif; font-size:1.15rem; margin:10px 0 6px; color:var(--ink); }
+  .empty p{ margin:0 auto; max-width:46ch; font-size:0.92rem; }
+  .empty .actions{ margin-top:18px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+
+  .pill{ font-size:0.72rem; font-weight:600; padding:3px 9px; border-radius:20px; display:inline-flex; align-items:center; gap:5px; letter-spacing:0.01em; }
+  .pill.good{ background:var(--good-wash); color:var(--good); }
+  .pill.warn{ background:var(--warn-wash); color:oklch(48% 0.12 70); }
+  .pill.bad{ background:var(--bad-wash); color:var(--bad); }
+  .pill.neutral{ background:var(--paper-sink); color:var(--ink-3); }
+  .pill.accent{ background:var(--accent-wash); color:var(--accent-deep); }
+
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(0);
+    background:var(--ink); color:var(--paper); padding:10px 18px; border-radius:24px; font-size:0.85rem; font-weight:500;
+    box-shadow:var(--shadow-lg); z-index:60; animation:toastin .4s var(--ease-out); display:flex; align-items:center; gap:9px;
+  }
+  .toast.err{ background:var(--bad); }
+  @keyframes toastin{ from{ opacity:0; transform:translateX(-50%) translateY(14px);} }
+
+  .row-anim{ animation:fadeup .38s var(--ease-out) both; }
+  @keyframes fadeup{ from{ opacity:0; transform:translateY(8px);} }
+
+  /* ---------- Dashboard ---------- */
+  .dash-grid{ display:grid; grid-template-columns:1.4fr 1fr; gap:22px; align-items:start; }
+  .prog-block{ background:var(--paper-raise); border:1px solid var(--line); border-radius:var(--radius); padding:24px 26px; }
+  .prog-num{ font-family:"Fraunces",serif; font-size:3.4rem; font-weight:600; line-height:1; color:var(--accent-deep); font-variant-numeric:tabular-nums; }
+  .prog-track{ height:9px; border-radius:6px; background:var(--paper-sink); overflow:hidden; margin:16px 0 6px; }
+  .prog-fill{ height:100%; border-radius:6px; background:var(--accent); transition:width .7s var(--ease); }
+  .stat-row{ display:flex; gap:26px; margin-top:22px; flex-wrap:wrap; }
+  .stat b{ font-family:"Fraunces",serif; font-size:1.5rem; font-weight:600; display:block; line-height:1.1; }
+  .stat span{ font-size:0.78rem; color:var(--ink-3); }
+  .topic-line{ display:flex; align-items:center; gap:11px; padding:11px 4px; border-bottom:1px solid var(--line); }
+  .topic-line:last-child{ border-bottom:none; }
+  .topic-line .tname{ font-weight:500; font-size:0.92rem; }
+  .topic-line .tmeta{ margin-left:auto; display:flex; gap:6px; align-items:center; }
+  .check{
+    width:20px; height:20px; border-radius:6px; border:1.6px solid var(--line-strong); background:var(--paper);
+    display:grid; place-items:center; flex:none; transition:.14s var(--ease); color:transparent; font-size:0.72rem;
+  }
+  .check.on{ background:var(--good); border-color:var(--good); color:#fff; }
+  .side-card{ background:var(--paper-raise); border:1px solid var(--line); border-radius:var(--radius); padding:20px 22px; }
+  .side-card h4{ font-size:1.05rem; margin-bottom:4px; }
+  .side-card .sub{ font-size:0.8rem; color:var(--ink-3); margin-bottom:14px; }
+  .weak-item{ display:flex; align-items:center; gap:9px; padding:8px 0; border-bottom:1px dashed var(--line); font-size:0.9rem; }
+  .weak-item:last-child{ border-bottom:none; }
+
+  /* ---------- Theory ---------- */
+  .theory-layout{ display:grid; grid-template-columns:236px 1fr; gap:26px; align-items:start; }
+  .topic-picker{ position:sticky; top:76px; }
+  .tp-item{
+    width:100%; text-align:left; border:none; background:transparent; padding:9px 12px; border-radius:var(--radius-sm);
+    font-size:0.9rem; color:var(--ink-2); font-weight:500; margin-bottom:2px; transition:.14s var(--ease); display:flex; align-items:center; gap:8px;
+  }
+  .tp-item:hover{ background:var(--paper-sink); color:var(--ink); }
+  .tp-item.active{ background:var(--accent-wash); color:var(--accent-deep); font-weight:600; }
+  .tp-item .dotc{ width:6px; height:6px; border-radius:50%; background:var(--good); flex:none; }
+  .depth-tabs{ display:inline-flex; background:var(--paper-sink); padding:3px; border-radius:9px; gap:2px; margin-bottom:20px; }
+  .depth-tab{ border:none; background:transparent; padding:7px 16px; border-radius:7px; font-weight:600; font-size:0.85rem; color:var(--ink-3); transition:.14s var(--ease); }
+  .depth-tab.active{ background:var(--paper); color:var(--ink); box-shadow:var(--shadow-sm); }
+  .section-ed{ margin-bottom:20px; }
+  .section-ed > span{ display:flex; align-items:center; gap:8px; font-size:0.8rem; font-weight:600; color:var(--ink-2); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.06em; }
+  .section-ed .snum{ font-family:"Fraunces",serif; color:var(--accent); font-size:0.82rem; }
+  .save-flag{ font-size:0.74rem; color:var(--ink-3); display:inline-flex; align-items:center; gap:5px; margin-left:auto; text-transform:none; letter-spacing:0; font-weight:500; }
+  .save-flag.saved{ color:var(--good); }
+
+  /* ---------- FlipCard ---------- */
+  .flip-wrap{ perspective:1600px; max-width:640px; margin:0 auto; }
+  .flip{ position:relative; transform-style:preserve-3d; transition:transform .55s var(--ease); cursor:pointer; min-height:280px; }
+  .flip.flipped{ transform:rotateY(180deg); }
+  .flip-face{
+    position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    border:1px solid var(--line); border-radius:16px; background:var(--paper-raise); padding:34px 34px 30px;
+    display:flex; flex-direction:column; box-shadow:var(--shadow-md);
+  }
+  .flip-back{ transform:rotateY(180deg); background:var(--paper); }
+  .flip-face .fc-tag{ font-size:0.72rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--ink-3); font-weight:600; margin-bottom:14px; }
+  .flip-face .fc-q{ font-family:"Fraunces",serif; font-size:1.42rem; font-weight:500; line-height:1.32; }
+  .flip-face .fc-a{ font-size:1.02rem; line-height:1.62; color:var(--ink); white-space:pre-wrap; overflow-y:auto; }
+  .flip-hint{ margin-top:auto; padding-top:18px; font-size:0.78rem; color:var(--ink-3); display:flex; align-items:center; gap:7px; }
+  .kp-list{ margin:6px 0 0; padding-left:20px; line-height:1.7; }
+  .kp-list li{ margin-bottom:2px; }
+  .prac-img{ width:100%; max-height:190px; object-fit:contain; border-radius:10px; background:var(--paper-sink); margin-bottom:8px; }
+
+  .rate-row{ display:flex; gap:9px; margin-top:22px; }
+  .rate{ flex:1; border:1px solid var(--line-strong); background:var(--paper); border-radius:9px; padding:11px 8px; font-weight:600; font-size:0.85rem; transition:.14s var(--ease); display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .rate small{ font-weight:500; font-size:0.7rem; color:var(--ink-3); }
+  .rate.knew:hover, .rate.knew.on{ background:var(--good-wash); border-color:var(--good); color:var(--good); }
+  .rate.shaky:hover, .rate.shaky.on{ background:var(--warn-wash); border-color:var(--warn); color:oklch(48% 0.12 70); }
+  .rate.blank:hover, .rate.blank.on{ background:var(--bad-wash); border-color:var(--bad); color:var(--bad); }
+
+  /* ---------- Card list ---------- */
+  .list-toolbar{ display:flex; gap:12px; align-items:center; margin-bottom:18px; flex-wrap:wrap; }
+  .seg{ display:inline-flex; background:var(--paper-sink); padding:3px; border-radius:9px; gap:2px; }
+  .seg button{ border:none; background:transparent; padding:6px 13px; border-radius:7px; font-weight:600; font-size:0.82rem; color:var(--ink-3); transition:.14s var(--ease); }
+  .seg button.on{ background:var(--paper); color:var(--ink); box-shadow:var(--shadow-sm); }
+  .qcard{
+    border:1px solid var(--line); border-radius:var(--radius); background:var(--paper-raise); padding:16px 18px;
+    display:flex; align-items:flex-start; gap:14px; transition:.15s var(--ease);
+  }
+  .qcard:hover{ box-shadow:var(--shadow-sm); border-color:var(--line-strong); }
+  .qcard + .qcard{ margin-top:10px; }
+  .qcard .qtext{ font-weight:500; line-height:1.45; }
+  .qcard .qans{ font-size:0.88rem; color:var(--ink-2); margin-top:5px; line-height:1.55; }
+  .qcard .qside{ margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; gap:8px; flex:none; }
+  .qcard .qdel{ border:none; background:transparent; color:var(--ink-3); font-size:1rem; padding:2px 6px; border-radius:6px; transition:.14s; }
+  .qcard .qdel:hover{ background:var(--bad-wash); color:var(--bad); }
+
+  /* ---------- PYQ table ---------- */
+  .tbl-wrap{ border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; background:var(--paper-raise); }
+  table.pyq{ width:100%; border-collapse:collapse; }
+  table.pyq th{ text-align:left; font-size:0.74rem; text-transform:uppercase; letter-spacing:0.07em; color:var(--ink-3); font-weight:600; padding:12px 16px; border-bottom:1px solid var(--line); background:var(--paper-sink); user-select:none; }
+  table.pyq th.sortable{ cursor:pointer; }
+  table.pyq th.sortable:hover{ color:var(--ink); }
+  table.pyq th .arr{ opacity:.5; font-size:0.7rem; }
+  table.pyq td{ padding:13px 16px; border-bottom:1px solid var(--line); font-size:0.92rem; vertical-align:top; }
+  table.pyq tr:last-child td{ border-bottom:none; }
+  table.pyq tr:hover td{ background:var(--paper); }
+  .yr-badge{ font-variant-numeric:tabular-nums; font-weight:600; }
+  .times-dot{ display:inline-flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; }
+  .heat{ width:8px; height:8px; border-radius:50%; }
+
+  .form-card{ border:1px solid var(--line); border-radius:var(--radius); background:var(--paper-raise); padding:20px 22px; margin-bottom:22px; animation:fadeup .3s var(--ease-out) both; }
+  .form-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; }
+  .form-actions{ display:flex; gap:10px; margin-top:6px; }
+
+  /* ---------- Review overlay ---------- */
+  .rq-head{ display:flex; align-items:center; gap:16px; margin-bottom:26px; }
+  .rq-prog{ flex:1; height:6px; border-radius:4px; background:var(--paper-sink); overflow:hidden; }
+  .rq-prog .fill{ height:100%; background:var(--accent); transition:width .4s var(--ease); }
+
+  @media (max-width: 900px){
+    :root{ --sb:0px; }
+    .app{ grid-template-columns:1fr; }
+    .sidebar{ position:fixed; z-index:40; width:280px; left:0; top:0; bottom:0; transform:translateX(-102%); transition:transform .3s var(--ease); box-shadow:var(--shadow-lg); }
+    .sidebar.open{ transform:translateX(0); }
+    .scrim{ position:fixed; inset:0; background:oklch(20% 0.02 60 / 0.4); z-index:35; }
+    .menu-btn{ display:inline-flex !important; }
+    .dash-grid{ grid-template-columns:1fr; }
+    .theory-layout{ grid-template-columns:1fr; }
+    .topic-picker{ position:static; }
+    .modtabs{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  }
+  .menu-btn{ display:none; border:1px solid var(--line-strong); background:var(--paper); border-radius:8px; padding:7px 9px; font-size:1rem; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+/* =========================================================================
+   StorageLayer — single source of truth. Nobody touches localStorage directly.
+   (On a GitHub-Pages / static deploy this is the persistent KV store;
+    window.storage only exists inside Claude artifacts, so we use localStorage.)
+   ========================================================================= */
+const Store = {
+  ns: "clinicaldeck:",
+  get(key, fallback = null) {
+    try {
+      const raw = localStorage.getItem(this.ns + key);
+      return raw == null ? fallback : JSON.parse(raw);
+    } catch (e) { console.error("[Store] get failed", key, e); return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(this.ns + key, JSON.stringify(value)); return true; }
+    catch (e) { console.error("[Store] set failed", key, e); return false; }
+  },
+  remove(key) { try { localStorage.removeItem(this.ns + key); } catch (e) { console.error(e); } },
+  list(prefix) {
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const full = localStorage.key(i);
+        if (full && full.startsWith(this.ns + prefix)) {
+          const short = full.slice(this.ns.length);
+          try { out.push({ key: short, value: JSON.parse(localStorage.getItem(full)) }); }
+          catch (e) { /* skip corrupt entry, don't crash the list */ }
+        }
+      }
+    } catch (e) { console.error("[Store] list failed", e); }
+    return out;
+  }
+};
+
+/* ---- Domain access helpers (the only functions that build keys) ---- */
+const K = {
+  theory: (s, t, d) => `theory:${s}:${t}:${d}`,
+  viva:   (s, t, c) => `viva:${s}:${t}:${c}`,
+  prac:   (s, c)    => `practical:${s}:${c}`,
+  pyq:    (s, e)    => `pyq:${s}:${e}`,
+  prog:   (s)       => `progress:${s}`,
+};
+const loadTheory   = (s, t, d) => Store.get(K.theory(s, t, d), null);
+const saveTheory   = (s, t, d, sections) => Store.set(K.theory(s, t, d), { depth: d, sections, lastEdited: Date.now() });
+const listViva     = (s) => Store.list(`viva:${s}:`).map(x => x.value);
+const listPractical= (s) => Store.list(`practical:${s}:`).map(x => x.value);
+const listPYQ      = (s) => Store.list(`pyq:${s}:`).map(x => x.value);
+const loadProgress = (s) => Store.get(K.prog(s), { topicsCompleted: [], weakTopics: [] });
+const saveProgress = (s, p) => Store.set(K.prog(s), p);
+
+/* Cross-cutting: every reviewable item shares the same shape, so due-collection
+   is one function regardless of source module. */
+function listAllDue() {
+  const now = Date.now();
+  const viva = Store.list("viva:").map(x => x.value).map(v => ({ ...v, _kind: "viva" }));
+  const prac = Store.list("practical:").map(x => x.value).map(p => ({ ...p, _kind: "practical" }));
+  return [...viva, ...prac].filter(i => (i.nextReviewDue || 0) <= now);
+}
+
+/* =========================================================================
+   Spaced repetition — ONE scheduler for any ReviewableItem.
+   SM-2-lite: interval doubles on "knew it", halves on "shaky", resets on "blank".
+   ========================================================================= */
+const DAY = 86400000;
+function scheduleReview(item, rating) {
+  const now = Date.now();
+  let interval = item.intervalDays || 1;
+  if (rating === "knew-it")      interval = Math.min(interval * 2, 90);
+  else if (rating === "shaky")   interval = Math.max(1, Math.round(interval / 2));
+  else                           interval = 1; // "blank" -> back tomorrow
+  return { ...item, selfRating: rating, lastReviewed: now, intervalDays: interval, nextReviewDue: now + interval * DAY };
+}
+/* persist a rated reviewable back to its correct key */
+function persistReviewable(item) {
+  if (item._kind === "viva")      Store.set(K.viva(item.subjectId, item.topicId, item.id), stripKind(item));
+  else if (item._kind === "practical") Store.set(K.prac(item.subjectId, item.id), stripKind(item));
+}
+const stripKind = (o) => { const c = { ...o }; delete c._kind; return c; };
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const fmtDate = (ts) => ts ? new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—";
+function dueLabel(ts) {
+  if (!ts) return { text: "new", cls: "accent" };
+  const diff = ts - Date.now();
+  if (diff <= 0) return { text: "due now", cls: "bad" };
+  const days = Math.ceil(diff / DAY);
+  return { text: days === 1 ? "1 day" : days + " days", cls: "neutral" };
+}
+
+/* =========================================================================
+   Static subject data (Sprint 1) — 11 subjects, short slug ids, 2-3 topics.
+   ========================================================================= */
+const SUBJECTS = [
+  { id: "gen-med",  name: "General Medicine", colorTag: "#b23a48", topics: [
+    { id: "cardiac-failure", name: "Cardiac Failure" }, { id: "diabetes", name: "Diabetes Mellitus" }, { id: "tb", name: "Tuberculosis" } ] },
+  { id: "gen-surg", name: "General Surgery", colorTag: "#2a6f8e", topics: [
+    { id: "hernia", name: "Inguinal Hernia" }, { id: "appendicitis", name: "Acute Appendicitis" }, { id: "breast-ca", name: "Carcinoma Breast" } ] },
+  { id: "obg",      name: "Obstetrics & Gynae", colorTag: "#b5476f", topics: [
+    { id: "pph", name: "Postpartum Haemorrhage" }, { id: "pre-eclampsia", name: "Pre-eclampsia" }, { id: "fibroid", name: "Uterine Fibroid" } ] },
+  { id: "paeds",    name: "Pediatrics", colorTag: "#d98324", topics: [
+    { id: "neonatal-jaundice", name: "Neonatal Jaundice" }, { id: "asthma", name: "Childhood Asthma" }, { id: "pem", name: "Malnutrition (PEM)" } ] },
+  { id: "ortho",    name: "Orthopedics", colorTag: "#7c6f9c", topics: [
+    { id: "nof", name: "Fracture Neck of Femur" }, { id: "ctev", name: "Clubfoot (CTEV)" }, { id: "osteosarcoma", name: "Osteosarcoma" } ] },
+  { id: "ent",      name: "ENT", colorTag: "#2f855a", topics: [
+    { id: "csom", name: "Chronic Otitis Media" }, { id: "dns", name: "Deviated Nasal Septum" }, { id: "ca-larynx", name: "Carcinoma Larynx" } ] },
+  { id: "ophthal",  name: "Ophthalmology", colorTag: "#3182ce", topics: [
+    { id: "cataract", name: "Cataract" }, { id: "glaucoma", name: "Glaucoma" }, { id: "dr", name: "Diabetic Retinopathy" } ] },
+  { id: "fmt",      name: "Forensic Medicine", colorTag: "#8a4b28", topics: [
+    { id: "asphyxia", name: "Asphyxial Deaths" }, { id: "op-poison", name: "OP Poisoning" }, { id: "pm-changes", name: "Postmortem Changes" } ] },
+  { id: "psm",      name: "Community Medicine", colorTag: "#5f7a34", topics: [
+    { id: "immunization", name: "Immunization" }, { id: "epidemiology", name: "Epidemiology Basics" }, { id: "nutrition", name: "Nutrition" } ] },
+  { id: "anaes",    name: "Anesthesiology", colorTag: "#4c51bf", topics: [
+    { id: "airway", name: "Airway Management" }, { id: "spinal", name: "Spinal Anaesthesia" }, { id: "local", name: "Local Anaesthetics" } ] },
+  { id: "derma",    name: "Dermatology", colorTag: "#a55a1f", topics: [
+    { id: "psoriasis", name: "Psoriasis" }, { id: "leprosy", name: "Leprosy" }, { id: "scabies", name: "Scabies" } ] },
+];
+const findSubject = (id) => SUBJECTS.find(s => s.id === id);
+
+const DEPTHS = [ { id: "2mark", label: "2 mark" }, { id: "5mark", label: "5 mark" }, { id: "10mark", label: "10 mark" } ];
+const SECTIONS = [
+  { key: "definition",       label: "Definition" },
+  { key: "classification",   label: "Classification" },
+  { key: "etiology",         label: "Etiology" },
+  { key: "clinicalFeatures", label: "Clinical Features" },
+  { key: "investigations",   label: "Investigations" },
+  { key: "management",       label: "Management" },
+  { key: "complications",    label: "Complications" },
+];
+const VIVA_STYLES = [ { id: "bedside", label: "Bedside" }, { id: "spotter", label: "Spotter" }, { id: "theory-viva", label: "Theory viva" } ];
+
+/* small hook: debounced side-effect */
+function useDebounce(cb, delay, deps) {
+  const ref = useRef(cb); ref.current = cb;
+  useEffect(() => {
+    const t = setTimeout(() => ref.current(), delay);
+    return () => clearTimeout(t);
+  }, deps); // eslint-disable-line
+}
+
+/* =========================================================================
+   Toast (tiny feedback layer for save success / storage errors)
+   ========================================================================= */
+function useToast() {
+  const [toast, setToast] = useState(null);
+  const show = useCallback((msg, err = false) => {
+    setToast({ msg, err, id: uid() });
+    setTimeout(() => setToast(t => (t && t.msg === msg ? null : t)), 2200);
+  }, []);
+  const node = toast ? <div className={"toast" + (toast.err ? " err" : "")}>{toast.err ? "⚠" : "✓"} {toast.msg}</div> : null;
+  return [node, show];
+}
+
+/* =========================================================================
+   FlipCard — shared by Viva, Practical and the Review Queue.
+   ========================================================================= */
+function FlipCard({ tag, front, back, onRate, currentRating }) {
+  const [flipped, setFlipped] = useState(false);
+  useEffect(() => setFlipped(false), [front, back]);
+  return (
+    <div className="flip-wrap">
+      <div className={"flip" + (flipped ? " flipped" : "")} onClick={() => setFlipped(f => !f)}
+           style={{ height: "auto" }}>
+        <div className="flip-face">
+          <div className="fc-tag">{tag}</div>
+          <div className="fc-q">{front}</div>
+          <div className="flip-hint">↺ tap to reveal</div>
+        </div>
+        <div className="flip-face flip-back">
+          <div className="fc-tag">Answer</div>
+          <div className="fc-a">{back}</div>
+          {onRate && (
+            <div className="rate-row" onClick={e => e.stopPropagation()}>
+              <button className={"rate knew" + (currentRating === "knew-it" ? " on" : "")} onClick={() => onRate("knew-it")}>Knew it<small>interval ×2</small></button>
+              <button className={"rate shaky" + (currentRating === "shaky" ? " on" : "")} onClick={() => onRate("shaky")}>Shaky<small>interval ÷2</small></button>
+              <button className={"rate blank" + (currentRating === "blank" ? " on" : "")} onClick={() => onRate("blank")}>Blank<small>back tomorrow</small></button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* practical card face content */
+function practicalBack(card) {
+  return (
+    <div>
+      {card.name && <div style={{ fontWeight: 600, marginBottom: 6 }}>{card.name}</div>}
+      {card.keyPoints && card.keyPoints.length > 0 && (
+        <ul className="kp-list">{card.keyPoints.map((k, i) => <li key={i}>{k}</li>)}</ul>
+      )}
+    </div>
+  );
+}
+function practicalFront(card) {
+  return (
+    <div>
+      {card.imageRef ? <img className="prac-img" src={card.imageRef} alt={card.name} /> :
+        <div style={{ color: "var(--ink-3)", fontSize: "0.9rem", marginBottom: 8 }}>No image uploaded</div>}
+      <div>Identify / describe this specimen</div>
+    </div>
+  );
+}
+
+/* =========================================================================
+   Theory Builder (Sprint 2)
+   ========================================================================= */
+function TheoryBuilder({ subject, notify, onData }) {
+  const [topicId, setTopicId] = useState(subject.topics[0].id);
+  const [depth, setDepth] = useState("5mark");
+  const [sections, setSections] = useState({});
+  const [dirty, setDirty] = useState(false);
+  const [savedAt, setSavedAt] = useState(null);
+
+  useEffect(() => { setTopicId(subject.topics[0].id); }, [subject.id]);
+
+  // load on topic/depth change
+  useEffect(() => {
+    const rec = loadTheory(subject.id, topicId, depth);
+    const blank = {}; SECTIONS.forEach(s => blank[s.key] = "");
+    setSections(rec ? { ...blank, ...rec.sections } : blank);
+    setSavedAt(rec ? rec.lastEdited : null);
+    setDirty(false);
+  }, [subject.id, topicId, depth]);
+
+  const commit = useCallback(() => {
+    const ok = saveTheory(subject.id, topicId, depth, sections);
+    if (ok) { setSavedAt(Date.now()); setDirty(false); onData(); }
+    else notify("Save failed — storage error", true);
+  }, [subject.id, topicId, depth, sections, notify, onData]);
+
+  // 1.2s debounce autosave while typing
+  useDebounce(() => { if (dirty) commit(); }, 1200, [sections, dirty]);
+
+  const topicHasContent = (tid) => DEPTHS.some(d => {
+    const r = loadTheory(subject.id, tid, d.id);
+    return r && Object.values(r.sections || {}).some(v => v && v.trim());
+  });
+
+  const update = (key, val) => { setSections(s => ({ ...s, [key]: val })); setDirty(true); };
+  const topic = subject.topics.find(t => t.id === topicId);
+
+  return (
+    <div className="theory-layout">
+      <div className="topic-picker">
+        <div className="sb-label" style={{ padding: "0 6px 8px" }}>Topics</div>
+        {subject.topics.map(t => (
+          <button key={t.id} className={"tp-item" + (t.id === topicId ? " active" : "")} onClick={() => setTopicId(t.id)}>
+            {topicHasContent(t.id) && <span className="dotc" />}
+            {t.name}
+          </button>
+        ))}
+      </div>
+      <div>
+        <div className="depth-tabs" role="tablist">
+          {DEPTHS.map(d => (
+            <button key={d.id} className={"depth-tab" + (d.id === depth ? " active" : "")} onClick={() => setDepth(d.id)}>{d.label}</button>
+          ))}
+        </div>
+        <div style={{ marginBottom: 20, display: "flex", alignItems: "baseline", gap: 12 }}>
+          <h3 style={{ fontSize: "1.5rem", fontWeight: 600 }}>{topic.name}</h3>
+          <span className="pill neutral">{DEPTHS.find(d => d.id === depth).label} answer</span>
+        </div>
+        {SECTIONS.map((sec, i) => (
+          <div className="section-ed" key={sec.key}>
+            <span>
+              <span className="snum">{String(i + 1).padStart(2, "0")}</span> {sec.label}
+              {i === 0 && (
+                <span className={"save-flag" + (!dirty && savedAt ? " saved" : "")}>
+                  {dirty ? "editing…" : savedAt ? "saved " + fmtDate(savedAt) : "not started"}
+                </span>
+              )}
+            </span>
+            <textarea className="inp" value={sections[sec.key] || ""} placeholder={"Write the " + sec.label.toLowerCase() + "…"}
+              onChange={e => update(sec.key, e.target.value)} onBlur={() => dirty && commit()} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================================
+   Viva Bank (Sprint 3)  +  reused by Practical (Sprint 7)
+   ========================================================================= */
+function VivaBank({ subject, notify, onData }) {
+  const [cards, setCards] = useState([]);
+  const [mode, setMode] = useState("browse");        // browse | practice
+  const [styleFilter, setStyleFilter] = useState("all");
+  const [showForm, setShowForm] = useState(false);
+  const [practiceIdx, setPracticeIdx] = useState(0);
+
+  const reload = useCallback(() => setCards(listViva(subject.id)), [subject.id]);
+  useEffect(() => { reload(); setMode("browse"); setShowForm(false); }, [subject.id, reload]);
+
+  const filtered = useMemo(() =>
+    cards.filter(c => styleFilter === "all" || c.style === styleFilter)
+         .sort((a, b) => (a.nextReviewDue || 0) - (b.nextReviewDue || 0)),
+    [cards, styleFilter]);
+
+  const addCard = (data) => {
+    const now = Date.now();
+    const card = { id: uid(), subjectId: subject.id, topicId: data.topicId, question: data.question,
+      answer: data.answer, style: data.style, selfRating: null, lastReviewed: null,
+      intervalDays: 1, nextReviewDue: now };
+    if (Store.set(K.viva(subject.id, data.topicId, card.id), card)) { reload(); onData(); notify("Card added"); setShowForm(false); }
+    else notify("Save failed", true);
+  };
+  const del = (c) => { Store.remove(K.viva(c.subjectId, c.topicId, c.id)); reload(); onData(); };
+  const rate = (c, r) => { const upd = scheduleReview(c, r); Store.set(K.viva(c.subjectId, c.topicId, c.id), upd); reload(); onData(); };
+
+  if (mode === "practice" && filtered.length) {
+    const card = filtered[Math.min(practiceIdx, filtered.length - 1)];
+    return (
+      <div>
+        <div className="list-toolbar">
+          <button className="btn ghost" onClick={() => setMode("browse")}>← Back to list</button>
+          <span className="pill neutral">{practiceIdx + 1} / {filtered.length}</span>
+        </div>
+        <FlipCard tag={VIVA_STYLES.find(s => s.id === card.style)?.label + " · " + (subject.topics.find(t => t.id === card.topicId)?.name || "")}
+          front={card.question} back={card.answer} currentRating={card.selfRating}
+          onRate={(r) => { rate(card, r); setPracticeIdx(i => (i + 1) % filtered.length); }} />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="list-toolbar">
+        <div className="seg">
+          <button className={styleFilter === "all" ? "on" : ""} onClick={() => setStyleFilter("all")}>All</button>
+          {VIVA_STYLES.map(s => <button key={s.id} className={styleFilter === s.id ? "on" : ""} onClick={() => setStyleFilter(s.id)}>{s.label}</button>)}
+        </div>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
+          {filtered.length > 0 && <button className="btn" onClick={() => { setPracticeIdx(0); setMode("practice"); }}>▶ Practice ({filtered.length})</button>}
+          <button className="btn pri" onClick={() => setShowForm(s => !s)}>{showForm ? "Close" : "+ Add card"}</button>
+        </div>
+      </div>
+
+      {showForm && <AddCardForm subject={subject} onAdd={addCard} onCancel={() => setShowForm(false)} />}
+
+      {filtered.length === 0 ? (
+        <div className="empty">
+          <div className="em-ico">🩺</div>
+          <h4>No viva cards yet</h4>
+          <p>Add questions from a topic you know cold, then hit Practice to flip through them and self-rate. Ratings feed straight into your Review Queue.</p>
+          <div className="actions"><button className="btn pri" onClick={() => setShowForm(true)}>+ Add your first card</button></div>
+        </div>
+      ) : filtered.map(c => {
+        const dl = dueLabel(c.nextReviewDue);
+        return (
+          <div className="qcard row-anim" key={c.id}>
+            <div style={{ flex: 1 }}>
+              <div className="qtext">{c.question}</div>
+              <div className="qans">{c.answer}</div>
+            </div>
+            <div className="qside">
+              <span className={"pill " + dl.cls}>{dl.text}</span>
+              <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                <span className="pill neutral">{VIVA_STYLES.find(s => s.id === c.style)?.label}</span>
+                <button className="qdel" title="Delete" onClick={() => del(c)}>✕</button>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function AddCardForm({ subject, onAdd, onCancel }) {
+  const [topicId, setTopicId] = useState(subject.topics[0].id);
+  const [style, setStyle] = useState("bedside");
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const canSave = question.trim() && answer.trim();
+  return (
+    <div className="form-card">
+      <div className="form-grid" style={{ marginBottom: 14 }}>
+        <label className="fld"><span>Topic</span>
+          <select className="inp" value={topicId} onChange={e => setTopicId(e.target.value)}>
+            {subject.topics.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        </label>
+        <label className="fld"><span>Style</span>
+          <select className="inp" value={style} onChange={e => setStyle(e.target.value)}>
+            {VIVA_STYLES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </select>
+        </label>
+      </div>
+      <label className="fld"><span>Question</span>
+        <textarea className="inp" style={{ minHeight: 54 }} value={question} onChange={e => setQuestion(e.target.value)} placeholder="e.g. What are the signs of right heart failure?" /></label>
+      <label className="fld"><span>Answer</span>
+        <textarea className="inp" value={answer} onChange={e => setAnswer(e.target.value)} placeholder="Model answer / key points…" /></label>
+      <div className="form-actions">
+        <button className="btn pri" disabled={!canSave} onClick={() => onAdd({ topicId, style, question: question.trim(), answer: answer.trim() })}>Save card</button>
+        <button className="btn ghost" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================================
+   Practical Flashcards (Sprint 7) — reuses FlipCard + the same review shape
+   ========================================================================= */
+function PracticalFlashcards({ subject, notify, onData }) {
+  const [cards, setCards] = useState([]);
+  const [mode, setMode] = useState("browse");
+  const [idx, setIdx] = useState(0);
+  const [showForm, setShowForm] = useState(false);
+
+  const reload = useCallback(() => setCards(listPractical(subject.id)), [subject.id]);
+  useEffect(() => { reload(); setMode("browse"); setShowForm(false); }, [subject.id, reload]);
+
+  const sorted = useMemo(() => [...cards].sort((a, b) => (a.nextReviewDue || 0) - (b.nextReviewDue || 0)), [cards]);
+
+  const add = (data) => {
+    const now = Date.now();
+    const card = { id: uid(), subjectId: subject.id, imageRef: data.imageRef, name: data.name,
+      keyPoints: data.keyPoints, selfRating: null, lastReviewed: null, intervalDays: 1, nextReviewDue: now };
+    if (Store.set(K.prac(subject.id, card.id), card)) { reload(); onData(); notify("Specimen added"); setShowForm(false); }
+    else notify("Save failed — image may exceed the storage limit", true);
+  };
+  const del = (c) => { Store.remove(K.prac(c.subjectId, c.id)); reload(); onData(); };
+  const rate = (c, r) => { const upd = scheduleReview(c, r); Store.set(K.prac(c.subjectId, c.id), upd); reload(); onData(); };
+
+  if (mode === "practice" && sorted.length) {
+    const card = sorted[Math.min(idx, sorted.length - 1)];
+    return (
+      <div>
+        <div className="list-toolbar">
+          <button className="btn ghost" onClick={() => setMode("browse")}>← Back</button>
+          <span className="pill neutral">{idx + 1} / {sorted.length}</span>
+        </div>
+        <FlipCard tag="Practical spotter" front={practicalFront(card)} back={practicalBack(card)}
+          currentRating={card.selfRating} onRate={(r) => { rate(card, r); setIdx(i => (i + 1) % sorted.length); }} />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="list-toolbar">
+        <div className="page-head" style={{ margin: 0 }}>
+          <p style={{ margin: 0, color: "var(--ink-3)", fontSize: "0.85rem" }}>Specimen & spotter cards. Same spaced-repetition engine as viva.</p>
+        </div>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
+          {sorted.length > 0 && <button className="btn" onClick={() => { setIdx(0); setMode("practice"); }}>▶ Practice ({sorted.length})</button>}
+          <button className="btn pri" onClick={() => setShowForm(s => !s)}>{showForm ? "Close" : "+ Add specimen"}</button>
+        </div>
+      </div>
+      {showForm && <AddPracticalForm onAdd={add} onCancel={() => setShowForm(false)} notify={notify} />}
+      {sorted.length === 0 ? (
+        <div className="empty">
+          <div className="em-ico">🔬</div>
+          <h4>No practical cards yet</h4>
+          <p>Upload a specimen or spotter image, add its name and key identifying points. Keep images small: there's a per-key size limit.</p>
+          <div className="actions"><button className="btn pri" onClick={() => setShowForm(true)}>+ Add specimen</button></div>
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))", gap: 14 }}>
+          {sorted.map(c => {
+            const dl = dueLabel(c.nextReviewDue);
+            return (
+              <div className="qcard row-anim" key={c.id} style={{ flexDirection: "column", alignItems: "stretch" }}>
+                {c.imageRef && <img className="prac-img" src={c.imageRef} alt={c.name} />}
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div className="qtext" style={{ flex: 1 }}>{c.name || "Untitled"}</div>
+                  <button className="qdel" onClick={() => del(c)}>✕</button>
+                </div>
+                {c.keyPoints?.length > 0 && <div className="qans">{c.keyPoints.length} key point{c.keyPoints.length > 1 ? "s" : ""}</div>}
+                <span className={"pill " + dl.cls} style={{ alignSelf: "flex-start", marginTop: 8 }}>{dl.text}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AddPracticalForm({ onAdd, onCancel, notify }) {
+  const [name, setName] = useState("");
+  const [kp, setKp] = useState("");
+  const [imageRef, setImageRef] = useState("");
+  const onFile = (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    if (f.size > 1.6 * 1024 * 1024) { notify("Image too large (keep under ~1.5MB)", true); return; }
+    const r = new FileReader();
+    r.onload = () => setImageRef(r.result);
+    r.onerror = () => notify("Could not read image", true);
+    r.readAsDataURL(f);
+  };
+  const canSave = name.trim();
+  return (
+    <div className="form-card">
+      <label className="fld"><span>Name</span>
+        <input className="inp" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Gross specimen: chronic pyelonephritis" /></label>
+      <label className="fld"><span>Key points (one per line)</span>
+        <textarea className="inp" value={kp} onChange={e => setKp(e.target.value)} placeholder={"Coarse cortical scars\nDilated calyces\nThyroidization on histology"} /></label>
+      <label className="fld"><span>Image (optional, base64 stored locally)</span>
+        <input type="file" accept="image/*" onChange={onFile} /></label>
+      {imageRef && <img className="prac-img" src={imageRef} alt="preview" style={{ maxWidth: 240 }} />}
+      <div className="form-actions">
+        <button className="btn pri" disabled={!canSave} onClick={() => onAdd({ name: name.trim(), keyPoints: kp.split("\n").map(x => x.trim()).filter(Boolean), imageRef })}>Save specimen</button>
+        <button className="btn ghost" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================================
+   PYQ Tracker (Sprint 4)
+   ========================================================================= */
+function PYQTracker({ subject, notify, onData }) {
+  const [rows, setRows] = useState([]);
+  const [sort, setSort] = useState({ col: "year", dir: "desc" });
+  const [showForm, setShowForm] = useState(false);
+
+  const reload = useCallback(() => setRows(listPYQ(subject.id)), [subject.id]);
+  useEffect(() => { reload(); setShowForm(false); }, [subject.id, reload]);
+
+  const sorted = useMemo(() => {
+    const s = [...rows].sort((a, b) => {
+      const av = a[sort.col], bv = b[sort.col];
+      if (typeof av === "number") return av - bv;
+      return String(av).localeCompare(String(bv));
+    });
+    return sort.dir === "desc" ? s.reverse() : s;
+  }, [rows, sort]);
+
+  const toggleSort = (col) => setSort(s => s.col === col ? { col, dir: s.dir === "asc" ? "desc" : "asc" } : { col, dir: "asc" });
+  const arrow = (col) => sort.col === col ? (sort.dir === "asc" ? "↑" : "↓") : "↕";
+
+  const add = (data) => {
+    const entry = { id: uid(), subjectId: subject.id, question: data.question, year: data.year, marks: data.marks, timesAsked: data.timesAsked };
+    if (Store.set(K.pyq(subject.id, entry.id), entry)) { reload(); onData(); notify("PYQ added"); setShowForm(false); }
+    else notify("Save failed", true);
+  };
+  const del = (e) => { Store.remove(K.pyq(subject.id, e.id)); reload(); onData(); };
+
+  const maxTimes = Math.max(1, ...rows.map(r => r.timesAsked || 0));
+  const heatColor = (t) => t / maxTimes > 0.66 ? "var(--bad)" : t / maxTimes > 0.33 ? "var(--warn)" : "var(--good)";
+
+  return (
+    <div>
+      <div className="list-toolbar">
+        <p style={{ margin: 0, color: "var(--ink-3)", fontSize: "0.85rem" }}>Track what actually gets asked. High "times asked" = guaranteed marks.</p>
+        <button className="btn pri" style={{ marginLeft: "auto" }} onClick={() => setShowForm(s => !s)}>{showForm ? "Close" : "+ Add PYQ"}</button>
+      </div>
+      {showForm && <AddPYQForm onAdd={add} onCancel={() => setShowForm(false)} />}
+      {sorted.length === 0 ? (
+        <div className="empty">
+          <div className="em-ico">📋</div>
+          <h4>No previous-year questions logged</h4>
+          <p>Enter last year's actual paper for this subject. Sort by "times asked" to see which questions are non-negotiable.</p>
+          <div className="actions"><button className="btn pri" onClick={() => setShowForm(true)}>+ Add first PYQ</button></div>
+        </div>
+      ) : (
+        <div className="tbl-wrap">
+          <table className="pyq">
+            <thead><tr>
+              <th style={{ width: "48%" }}>Question</th>
+              <th className="sortable" onClick={() => toggleSort("year")}>Year <span className="arr">{arrow("year")}</span></th>
+              <th className="sortable" onClick={() => toggleSort("marks")}>Marks <span className="arr">{arrow("marks")}</span></th>
+              <th className="sortable" onClick={() => toggleSort("timesAsked")}>Times asked <span className="arr">{arrow("timesAsked")}</span></th>
+              <th></th>
+            </tr></thead>
+            <tbody>
+              {sorted.map(r => (
+                <tr key={r.id} className="row-anim">
+                  <td>{r.question}</td>
+                  <td className="yr-badge tnum">{r.year}</td>
+                  <td className="tnum">{r.marks}</td>
+                  <td><span className="times-dot"><span className="heat" style={{ background: heatColor(r.timesAsked) }} />{r.timesAsked}×</span></td>
+                  <td style={{ textAlign: "right" }}><button className="qdel" onClick={() => del(r)}>✕</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AddPYQForm({ onAdd, onCancel }) {
+  const yr = new Date().getFullYear();
+  const [question, setQuestion] = useState("");
+  const [year, setYear] = useState(yr - 1);
+  const [marks, setMarks] = useState(10);
+  const [timesAsked, setTimesAsked] = useState(1);
+  return (
+    <div className="form-card">
+      <label className="fld"><span>Question</span>
+        <textarea className="inp" style={{ minHeight: 54 }} value={question} onChange={e => setQuestion(e.target.value)} placeholder="e.g. Classify shock. Describe management of hypovolaemic shock." /></label>
+      <div className="form-grid">
+        <label className="fld"><span>Year</span><input className="inp tnum" type="number" value={year} onChange={e => setYear(+e.target.value)} /></label>
+        <label className="fld"><span>Marks</span><input className="inp tnum" type="number" value={marks} onChange={e => setMarks(+e.target.value)} /></label>
+        <label className="fld"><span>Times asked</span><input className="inp tnum" type="number" min="1" value={timesAsked} onChange={e => setTimesAsked(+e.target.value)} /></label>
+      </div>
+      <div className="form-actions">
+        <button className="btn pri" disabled={!question.trim()} onClick={() => onAdd({ question: question.trim(), year, marks, timesAsked })}>Save PYQ</button>
+        <button className="btn ghost" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================================
+   Subject Dashboard (Sprint 5) — everything DERIVED from stored data
+   ========================================================================= */
+function SubjectDashboard({ subject, notify, onData, goto }) {
+  const [prog, setProg] = useState(loadProgress(subject.id));
+  useEffect(() => setProg(loadProgress(subject.id)), [subject.id]);
+
+  const derived = useMemo(() => {
+    const viva = listViva(subject.id);
+    const prac = listPractical(subject.id);
+    const pyqCount = listPYQ(subject.id).length;
+    const topicStatus = subject.topics.map(t => {
+      const hasTheory = DEPTHS.some(d => {
+        const r = loadTheory(subject.id, t.id, d.id);
+        return r && Object.values(r.sections || {}).some(v => v && v.trim());
+      });
+      const cardsHere = viva.filter(v => v.topicId === t.id);
+      const weak = cardsHere.some(c => c.selfRating === "blank" || c.selfRating === "shaky");
+      return { ...t, hasTheory, cards: cardsHere.length, weak, done: prog.topicsCompleted.includes(t.id) };
+    });
+    return { viva, prac, pyqCount, topicStatus };
+  }, [subject.id, prog]);
+
+  const doneCount = derived.topicStatus.filter(t => t.done).length;
+  const pct = Math.round((doneCount / subject.topics.length) * 100);
+  const weakTopics = derived.topicStatus.filter(t => t.weak);
+  const reviewCount = [...derived.viva, ...derived.prac].filter(i => i.selfRating != null).length;
+
+  const toggleDone = (tid) => {
+    const set = new Set(prog.topicsCompleted);
+    set.has(tid) ? set.delete(tid) : set.add(tid);
+    const next = { ...prog, topicsCompleted: [...set] };
+    if (saveProgress(subject.id, next)) { setProg(next); onData(); } else notify("Save failed", true);
+  };
+
+  return (
+    <div>
+      <div className="dash-grid">
+        <div className="prog-block">
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 16 }}>
+            <div><div className="prog-num tnum">{pct}<span style={{ fontSize: "1.4rem" }}>%</span></div>
+              <span style={{ fontSize: "0.82rem", color: "var(--ink-3)" }}>{doneCount} of {subject.topics.length} topics marked complete</span></div>
+          </div>
+          <div className="prog-track"><div className="prog-fill" style={{ width: pct + "%" }} /></div>
+          <div className="stat-row">
+            <div className="stat"><b className="tnum">{derived.viva.length}</b><span>Viva cards</span></div>
+            <div className="stat"><b className="tnum">{derived.prac.length}</b><span>Practical cards</span></div>
+            <div className="stat"><b className="tnum">{derived.pyqCount}</b><span>PYQs logged</span></div>
+            <div className="stat"><b className="tnum">{reviewCount}</b><span>Cards reviewed</span></div>
+          </div>
+          <div style={{ marginTop: 24 }}>
+            <div className="sb-label" style={{ padding: "0 0 6px" }}>Topics</div>
+            {derived.topicStatus.map(t => (
+              <div className="topic-line" key={t.id}>
+                <button className={"check" + (t.done ? " on" : "")} onClick={() => toggleDone(t.id)} title="Mark complete">✓</button>
+                <span className="tname">{t.name}</span>
+                <span className="tmeta">
+                  {t.hasTheory && <span className="pill neutral">notes</span>}
+                  {t.cards > 0 && <span className="pill neutral">{t.cards} viva</span>}
+                  {t.weak && <span className="pill warn">weak</span>}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ display: "grid", gap: 18 }}>
+          <div className="side-card">
+            <h4>Weak spots</h4>
+            <div className="sub">Topics with cards you rated shaky or blank</div>
+            {weakTopics.length === 0 ? (
+              <p style={{ color: "var(--ink-3)", fontSize: "0.88rem", margin: 0 }}>Nothing flagged yet. Practice some viva cards and rate them honestly.</p>
+            ) : weakTopics.map(t => (
+              <div className="weak-item" key={t.id}>
+                <span className="heat" style={{ background: "var(--bad)", width: 7, height: 7, borderRadius: "50%" }} />
+                {t.name}
+              </div>
+            ))}
+          </div>
+          <div className="side-card">
+            <h4>Jump in</h4>
+            <div className="sub">Marks come from theory + viva. Start there.</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+              <button className="btn" onClick={() => goto("theory")}>✍ Build theory answers</button>
+              <button className="btn" onClick={() => goto("viva")}>🩺 Add viva cards</button>
+              <button className="btn" onClick={() => goto("pyq")}>📋 Log PYQs</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================================
+   Review Queue (Sprint 6) — cross-cutting, pulls due items across modules
+   ========================================================================= */
+function ReviewQueue({ onExit, onData, notify }) {
+  const [queue, setQueue] = useState(() => listAllDue());
+  const [idx, setIdx] = useState(0);
+  const [rated, setRated] = useState(0);
+  const startTotal = useRef(queue.length);
+
+  const card = queue[idx];
+  const subj = card ? findSubject(card.subjectId) : null;
+
+  const handleRate = (r) => {
+    const upd = scheduleReview(card, r);
+    persistReviewable(upd);
+    onData();
+    setRated(x => x + 1);
+    if (idx + 1 >= queue.length) { setIdx(queue.length); } // finished
+    else setIdx(i => i + 1);
+  };
+
+  if (!card) {
+    return (
+      <div className="content" style={{ maxWidth: 640, margin: "0 auto" }}>
+        <div className="empty" style={{ background: "var(--paper-raise)" }}>
+          <div className="em-ico">{startTotal.current > 0 ? "🎉" : "☕"}</div>
+          <h4>{startTotal.current > 0 ? "Queue cleared" : "Nothing due right now"}</h4>
+          <p>{startTotal.current > 0
+            ? `You reviewed ${rated} card${rated === 1 ? "" : "s"}. Blanks come back tomorrow, "knew it" cards pushed further out.`
+            : "No viva or practical cards are due for review. Add cards or come back later, spaced repetition brings them back on schedule."}</p>
+          <div className="actions"><button className="btn pri" onClick={onExit}>Done</button></div>
+        </div>
+      </div>
+    );
+  }
+
+  const isViva = card._kind === "viva";
+  const topicName = isViva ? (subj?.topics.find(t => t.id === card.topicId)?.name || "") : "";
+
+  return (
+    <div className="content" style={{ maxWidth: 700, margin: "0 auto" }}>
+      <div className="rq-head">
+        <button className="btn ghost" onClick={onExit}>✕ Exit</button>
+        <div className="rq-prog"><div className="fill" style={{ width: (idx / Math.max(1, startTotal.current)) * 100 + "%" }} /></div>
+        <span className="pill neutral tnum">{idx + 1} / {queue.length}</span>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "center", marginBottom: 16 }}>
+        <span className="subj-tag" style={{ background: subj?.colorTag }} />
+        <span style={{ fontSize: "0.85rem", color: "var(--ink-2)", fontWeight: 500 }}>{subj?.name}{topicName ? " · " + topicName : ""}</span>
+      </div>
+      <FlipCard
+        tag={isViva ? (VIVA_STYLES.find(s => s.id === card.style)?.label + " viva") : "Practical spotter"}
+        front={isViva ? card.question : practicalFront(card)}
+        back={isViva ? card.answer : practicalBack(card)}
+        currentRating={card.selfRating}
+        onRate={handleRate}
+      />
+    </div>
+  );
+}
+
+/* =========================================================================
+   Sidebar
+   ========================================================================= */
+function Sidebar({ activeSubjectId, onSelect, counts, dueCount, onReview, reviewActive, open, onClose }) {
+  return (
+    <>
+      {open && <div className="scrim" onClick={onClose} />}
+      <aside className={"sidebar" + (open ? " open" : "")}>
+        <div className="brand">
+          <h1><span className="dot" />ClinicalDeck</h1>
+          <p>MBBS exam prep</p>
+        </div>
+        <div className="sb-scroll">
+          <div className="sb-label">Subjects</div>
+          {SUBJECTS.map(s => (
+            <button key={s.id} className={"subj-btn" + (s.id === activeSubjectId && !reviewActive ? " active" : "")}
+              onClick={() => { onSelect(s.id); onClose(); }}>
+              <span className="subj-tag" style={{ background: s.colorTag }} />
+              {s.name}
+              {counts[s.id] > 0 && <span className="cnt">{counts[s.id]}</span>}
+            </button>
+          ))}
+        </div>
+        <div className="sb-foot">
+          <button className={"review-cta" + (dueCount > 0 ? " hot" : "") + (reviewActive ? "" : "")} onClick={() => { onReview(); onClose(); }}>
+            <span className="rq-ico">⟳</span> Review queue
+            {dueCount > 0 && <span className="badge">{dueCount}</span>}
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+/* =========================================================================
+   App
+   ========================================================================= */
+const MODULES = [
+  { id: "dashboard", label: "Dashboard" },
+  { id: "theory",    label: "Theory" },
+  { id: "viva",      label: "Viva" },
+  { id: "practical", label: "Practical" },
+  { id: "pyq",       label: "PYQ" },
+];
+
+function App() {
+  const [subjectId, setSubjectId] = useState(SUBJECTS[0].id);
+  const [module, setModule] = useState("dashboard");
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [version, setVersion] = useState(0);     // bump to force derived recompute
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [toastNode, notify] = useToast();
+
+  const bump = useCallback(() => setVersion(v => v + 1), []);
+  const subject = findSubject(subjectId);
+
+  // per-subject item counts + global due count (recomputed on version bump)
+  const { counts, dueCount } = useMemo(() => {
+    const counts = {};
+    SUBJECTS.forEach(s => {
+      counts[s.id] = listViva(s.id).length + listPractical(s.id).length + listPYQ(s.id).length;
+    });
+    return { counts, dueCount: listAllDue().length };
+  }, [version]);
+
+  const selectSubject = (id) => { setSubjectId(id); setReviewOpen(false); };
+
+  if (reviewOpen) {
+    return (
+      <div className="app">
+        <Sidebar activeSubjectId={subjectId} onSelect={selectSubject} counts={counts} dueCount={dueCount}
+          onReview={() => setReviewOpen(true)} reviewActive={true} open={menuOpen} onClose={() => setMenuOpen(false)} />
+        <div className="main">
+          <div className="topbar"><div className="topbar-inner">
+            <button className="menu-btn" onClick={() => setMenuOpen(true)}>☰</button>
+            <div className="subj-title"><h2>Review Queue</h2></div>
+          </div></div>
+          <ReviewQueue onExit={() => { setReviewOpen(false); bump(); }} onData={bump} notify={notify} />
+        </div>
+        {toastNode}
+      </div>
+    );
+  }
+
+  return (
+    <div className="app">
+      <Sidebar activeSubjectId={subjectId} onSelect={selectSubject} counts={counts} dueCount={dueCount}
+        onReview={() => setReviewOpen(true)} reviewActive={false} open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <div className="main">
+        <div className="topbar">
+          <div className="topbar-inner">
+            <button className="menu-btn" onClick={() => setMenuOpen(true)}>☰</button>
+            <div className="subj-title">
+              <span className="tg" style={{ background: subject.colorTag }} />
+              <h2>{subject.name}</h2>
+            </div>
+            <div className="modtabs">
+              {MODULES.map(m => (
+                <button key={m.id} className={"modtab" + (module === m.id ? " active" : "")} onClick={() => setModule(m.id)}>{m.label}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="content" key={subjectId + module + version}>
+          {module === "dashboard" && <SubjectDashboard subject={subject} notify={notify} onData={bump} goto={setModule} />}
+          {module === "theory"    && <TheoryBuilder subject={subject} notify={notify} onData={bump} />}
+          {module === "viva"      && <VivaBank subject={subject} notify={notify} onData={bump} />}
+          {module === "practical" && <PracticalFlashcards subject={subject} notify={notify} onData={bump} />}
+          {module === "pyq"       && <PYQTracker subject={subject} notify={notify} onData={bump} />}
+        </div>
+      </div>
+      {toastNode}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
